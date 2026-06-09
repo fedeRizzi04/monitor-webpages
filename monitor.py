@@ -17,7 +17,7 @@ def get_page_content(url):
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "it-IT,it;q=0.9,en;q=0.8",
     }
-    response = requests.get(url, headers=headers, timeout=30)  # aumenta anche il timeout
+    response = requests.get(url, headers=headers, timeout=30)  
     response.raise_for_status()
     soup = BeautifulSoup(response.text, 'html.parser')
     return soup.get_text(separator='\n', strip=True)
@@ -54,9 +54,7 @@ def main():
 
         if old_hash != new_hash:
             save_hash_to_gist(new_hash)
-            send_telegram(
-                f"<b>Web page updated!</b>\n\n"
-            )
+            send_telegram("<b>Web page updated!</b>")
             print("Cambiamento rilevato! Notifica inviata.")
         else:
             print("Nessun cambiamento.")
