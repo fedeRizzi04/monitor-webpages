@@ -28,5 +28,5 @@ jobs:
           GIST_ID: ${{ secrets.GIST_ID }}
           GIST_FILENAME: ${{ secrets.GIST_FILENAME }}
           URL: ${{ secrets.URL }}
-          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: python monitor.py
