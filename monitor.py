@@ -55,7 +55,7 @@ def main():
         if old_hash != new_hash:
             save_hash_to_gist(new_hash)
             send_telegram(f"""
-            <b>Web page updated!</b>\n
+            <b>Web page updated!</b>
             <a href="{url}">Check it out</a>
             """ )
             print("Changes detected! Notification sent.")
