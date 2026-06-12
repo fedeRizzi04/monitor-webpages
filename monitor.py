@@ -54,13 +54,16 @@ def main():
 
         if old_hash != new_hash:
             save_hash_to_gist(new_hash)
-            send_telegram("<b>Web page updated!</b>")
-            print("Cambiamento rilevato! Notifica inviata.")
+            send_telegram(f"""
+            <b>Web page updated!</b>\n
+            <a href="{url}">Check it out</a>
+            """ )
+            print("Changes detected! Notification sent.")
         else:
-            print("Nessun cambiamento.")
+            print("No changes detected.")
 
     except Exception as e:
-        print(f"Errore: {e}")
+        print(f"Error: {e}")
 
 if __name__ == "__main__":
     main()
