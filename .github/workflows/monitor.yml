@@ -5,6 +5,10 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
+concurrency:
+  group: monitor-webpages
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -25,6 +29,6 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GIST_ID: ${{ secrets.GIST_ID }}
           GIST_FILENAME: ${{ secrets.GIST_FILENAME }}
-          URL: ${{ secrets.URL }}
+          URLS: ${{ secrets.URLS }}
           GITHUB_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: python monitor.py

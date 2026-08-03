@@ -1,50 +1,139 @@
-# Monitor webpage
+# Monitor webpages
 
-A simple script to monitor a webpage for changes. It fetches the page with `requests`, parses it with `BeautifulSoup`, and compares an MD5 hash of the content with the previous one. If the hash changes, it sends a Telegram message and updates the stored hash.
+This script checks a list of web pages every 10 minutes and sends a Telegram
+message when their visible text changes. The last hash for each page is kept in
+one file inside a GitHub Gist, so it is available to the next GitHub Actions run.
 
-The hash is stored in a GitHub Gist so it persists between runs. The script is executed automatically every 10 minutes via GitHub Actions.
+## Before you start
 
-## Setup
+You need a Telegram bot, a secret Gist and a GitHub personal access token.
 
-### Telegram bot
+### Create the Telegram bot
 
-1. Open Telegram and search for @BotFather
-2. Send `/newbot` and follow the instructions
-3. Save the token it gives you
-4. Search for @userinfobot and send `/start` to get your chat ID
+Open Telegram, find `@BotFather` and send `/newbot`. Follow the prompts and copy
+the bot token. To find the chat ID that will receive the messages, send `/start`
+to `@userinfobot`.
 
-### GitHub Gist
+### Create the Gist
 
-1. Go to gist.github.com
-2. Create a new secret gist with with a file, for example named `last_hash.txt`, and content `init`
-3. Copy the ID from the URL: `gist.github.com/yourusername/GIST_ID`
+Create a secret Gist at [gist.github.com](https://gist.github.com). Add one file
+named `last_hashes.json`. Its initial content can simply be:
 
-### Personal Access Token
+```json
+{
+  "sites": {}
+}
+```
 
-The default GitHub Actions token does not have access to Gists, so you need a classic personal access token.
+Copy the Gist ID from its URL. In a URL such as
+`https://gist.github.com/username/abc123`, the ID is `abc123`.
 
-1. Go to github.com/settings/tokens
-2. Click "Generate new token (classic)"
-3. Check only the `gist` scope
-4. Copy the token (starts with `ghp_`)
+The first run adds one hash for every configured page. It also sends a
+notification because every page is new to the monitor. The file must always
+contain valid JSON; the workflow reports an error instead of replacing malformed
+content.
 
-### Repository secrets
+### Create the access token
 
-Go to Settings > Secrets and variables > Actions and add the following secrets:
+The token provided automatically to GitHub Actions cannot update a Gist. Create
+a classic personal access token from GitHub's developer settings and enable only
+the `gist` scope. Keep the token: GitHub only shows it once.
+
+## Repository secrets
+
+Open the repository on GitHub, then go to **Settings → Secrets and variables →
+Actions**. Add these repository secrets:
 
 | Name | Value |
-|------|-------|
-| `TELEGRAM_TOKEN` | the token from BotFather |
-| `TELEGRAM_CHAT_ID` | your chat ID |
-| `GIST_ID` | the Gist ID |
-| `GIST_FILENAME` | filename of the file in the gist |
-| `URL` | the URL to monitor |
-| `GIST_TOKEN` | the personal access token |
+| --- | --- |
+| `TELEGRAM_TOKEN` | Token created by BotFather |
+| `TELEGRAM_CHAT_ID` | ID of the Telegram chat that receives notifications |
+| `GIST_TOKEN` | Classic personal access token with the `gist` scope |
+| `GIST_ID` | ID copied from the Gist URL |
+| `GIST_FILENAME` | Name of the file in the Gist, for example `last_hashes.json` |
+| `URLS` | One complete URL per line |
 
-## Usage
+The `URLS` secret can contain one page or many. Use GitHub's multiline secret
+field and write each address on its own line:
 
-The workflow runs automatically every 10 minutes. Note that GitHub Actions does not guarantee exact scheduling on free plans — jobs can be delayed by 15-30 minutes. For this use case that is fine.
+```text
+https://example.com/
+https://example.org/news
+https://status.example.net/
+```
 
-You can also trigger it manually from the Actions tab.
+Empty lines are ignored. Each URL must begin with `http://` or `https://`, and the
+same URL cannot appear twice.
 
-To stop monitoring, go to Actions, select the workflow, and click Disable workflow. Note that the first workflow run will trigger a Telegram message because the content of the gist is `init`, that is different from an MD5 hash. 
+## What is stored in the Gist
+
+The Gist contains one `sites` entry for each URL currently listed in the `URLS`
+secret. The URL is the key, and its value contains the MD5 hash of the latest visible
+text downloaded from that page. After checking the three example URLs above,
+the file will look like this:
+
+```json
+{
+  "sites": {
+    "https://example.com/": {
+      "hash": "7d793037a0760186574b0282f2f435e7"
+    },
+    "https://example.org/news": {
+      "hash": "098f6bcd4621d373cade4e832627b4f6"
+    },
+    "https://status.example.net/": {
+      "hash": "5d41402abc4b2a76b9719d911017c592"
+    }
+  }
+}
+```
+
+Notifications will be send when at least one webpage hash differs from the corresponding one stored in the gist file. 
+
+## Running the monitor
+
+The workflow runs every 10 minutes. GitHub Actions schedules are not exact and
+may start later when GitHub is busy. You can run it immediately from the
+repository's **Actions** tab with **Run workflow**.
+
+When one or more pages change, Telegram receives a single message listing all of
+them. If one page cannot be downloaded, the script still checks the others and
+the workflow is marked as failed so the error remains visible in Actions. The
+last valid hash for the failed page is not overwritten.
+
+Removing a URL from the `URLS` secret also removes its saved hash on the next
+successful run. Adding it again later treats it as a new page and sends a
+notification.
+
+To stop monitoring, disable the workflow from the **Actions** tab.
+
+## Run locally
+
+Install the dependencies in a virtual environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Export the same variables used by the workflow. A multiline value can be quoted
+in a shell:
+
+```bash
+export URLS='https://example.com/
+https://example.org/news'
+export TELEGRAM_TOKEN='...'
+export TELEGRAM_CHAT_ID='...'
+export GIST_TOKEN='...'
+export GIST_ID='...'
+export GIST_FILENAME='last_hashes.json'
+```
+
+The script expects the GitHub token under `GITHUB_TOKEN`, matching the workflow,
+so map it before running:
+
+```bash
+export GITHUB_TOKEN="$GIST_TOKEN"
+python monitor.py
+```
