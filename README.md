@@ -62,8 +62,7 @@ https://example.org/news
 https://status.example.net/
 ```
 
-Empty lines are ignored. Each URL must begin with `http://` or `https://`, and the
-same URL cannot appear twice.
+Empty lines are ignored. Each URL must begin with `http://` or `https://`.
 
 ## What is stored in the Gist
 

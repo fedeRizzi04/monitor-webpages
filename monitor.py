@@ -3,7 +3,6 @@ import html
 import json
 import os
 from typing import NamedTuple
-from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup
 
@@ -16,23 +15,13 @@ def get_required_env(name: str) -> str:
 
 
 def parse_urls(raw_urls: str) -> list[str]:
-    urls = [line.strip() for line in raw_urls.splitlines() if line.strip()]
-    if not urls:
-        raise ValueError("URLS must contain at least one URL")
-
-    seen = set()
-    for url in urls:
-        parsed = urlparse(url)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise ValueError(f"Invalid URL in URLS: {url}")
-        if url in seen:
-            raise ValueError(f"Duplicate URL in URLS: {url}")
-        seen.add(url)
-
-    return urls
+    return [line.strip() for line in raw_urls.splitlines() if line.strip()]
 
 
 def download_visible_text(url: str) -> str:
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("The URL must start with http:// or https://")
+
     browser_headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
