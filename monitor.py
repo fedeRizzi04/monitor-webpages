@@ -87,10 +87,7 @@ def save_state_to_gist(state, github_token, gist_id, gist_filename):
     response.raise_for_status()
 
 
-def check_sites(urls, previous_state, fetch_page=None):
-    if fetch_page is None:
-        fetch_page = get_page_content
-
+def check_sites(urls, previous_state):
     previous_sites = previous_state["sites"]
     current_sites = {url: previous_sites[url] for url in urls if url in previous_sites}
     changed_urls = []
@@ -98,7 +95,7 @@ def check_sites(urls, previous_state, fetch_page=None):
 
     for url in urls:
         try:
-            new_hash = get_hash(fetch_page(url))
+            new_hash = get_hash(get_page_content(url))
             old_hash = previous_sites.get(url, {}).get("hash")
             current_sites[url] = {"hash": new_hash}
             if old_hash != new_hash:
