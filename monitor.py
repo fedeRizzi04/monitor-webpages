@@ -136,14 +136,14 @@ def run():
     previous_state = load_state_from_gist(github_token, gist_id, gist_filename)
     current_state, changed_urls, errors = check_sites(urls, previous_state)
 
-    if current_state != previous_state:
-        save_state_to_gist(current_state, github_token, gist_id, gist_filename)
-
     if changed_urls:
         send_telegram(build_telegram_message(changed_urls), telegram_token, telegram_chat_id)
         print(f"Changes detected for {len(changed_urls)} site(s). Notification sent.")
     else:
         print("No changes detected.")
+
+    if current_state != previous_state:
+        save_state_to_gist(current_state, github_token, gist_id, gist_filename)
 
     for url, error in errors:
         print(f"Error checking {url}: {error}")
