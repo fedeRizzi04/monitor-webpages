@@ -130,10 +130,8 @@ export GIST_ID='...'
 export GIST_FILENAME='last_hashes.json'
 ```
 
-The script expects the GitHub token under `GITHUB_TOKEN`, matching the workflow,
-so map it before running:
+Then run the script:
 
 ```bash
-export GITHUB_TOKEN="$GIST_TOKEN"
 python monitor.py
 ```

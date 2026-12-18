@@ -67,8 +67,8 @@ def parse_state(content):
     return state
 
 
-def load_state_from_gist(github_token, gist_id, gist_filename):
-    headers = {"Authorization": f"Bearer {github_token}"}
+def load_state_from_gist(gist_token, gist_id, gist_filename):
+    headers = {"Authorization": f"Bearer {gist_token}"}
     response = requests.get(f"https://api.github.com/gists/{gist_id}", headers=headers, timeout=30)
     response.raise_for_status()
 
@@ -79,8 +79,8 @@ def load_state_from_gist(github_token, gist_id, gist_filename):
     return parse_state(files[gist_filename]["content"])
 
 
-def save_state_to_gist(state, github_token, gist_id, gist_filename):
-    headers = {"Authorization": f"Bearer {github_token}"}
+def save_state_to_gist(state, gist_token, gist_id, gist_filename):
+    headers = {"Authorization": f"Bearer {gist_token}"}
     content = json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     payload = {"files": {gist_filename: {"content": content}}}
     response = requests.patch(f"https://api.github.com/gists/{gist_id}", json=payload, headers=headers, timeout=30)
@@ -126,11 +126,11 @@ def run():
     urls = parse_urls(get_required_env("URLS"))
     telegram_token = get_required_env("TELEGRAM_TOKEN")
     telegram_chat_id = get_required_env("TELEGRAM_CHAT_ID")
-    github_token = get_required_env("GITHUB_TOKEN")
+    gist_token = get_required_env("GIST_TOKEN")
     gist_id = get_required_env("GIST_ID")
     gist_filename = get_required_env("GIST_FILENAME")
 
-    previous_state = load_state_from_gist(github_token, gist_id, gist_filename)
+    previous_state = load_state_from_gist(gist_token, gist_id, gist_filename)
     current_state, changed_urls, errors = check_sites(urls, previous_state)
 
     if changed_urls:
@@ -140,7 +140,7 @@ def run():
         print("No changes detected.")
 
     if current_state != previous_state:
-        save_state_to_gist(current_state, github_token, gist_id, gist_filename)
+        save_state_to_gist(current_state, gist_token, gist_id, gist_filename)
 
     for url, error in errors:
         print(f"Error checking {url}: {error}")
